@@ -3,7 +3,7 @@
 Single-arch (one GPU variant, one CUDA toolkit) PyTorch wheels, published as GitHub releases of
 this fork. The design this follows is `docs/ARCHITECTURE.md` in zbrad/tuned-common (requirement
 IDs below, e.g. B3, refer to it). Shared logic is vendored as `tuned/common.sh`; hardware and
-toolkit facts as `tuned/common-data/`; keep both current with `tuned/sync-common.sh check|sync`.
+toolkit facts as `tuned/common-data/`; keep both current with tuned-common's `tools/vendor.py check|sync` (record: `tuned/vendor.json`).
 
 ## Flow
 
