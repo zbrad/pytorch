@@ -110,9 +110,8 @@ export CMAKE_ARGS="-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=${SO_NAMES_CMAKE} -DTUNED_
 
 pytorch_assert_cmake_cache_consistent
 
-# Release label, allocated once, here (E3/E4): HEAD's UTC commit date plus the lowest unused
-# sequence among this repo's release tags (GPU_TUNED_LABEL_SEQ=0 skips the tag lookup for a dev
-# build that will never be published). BASE_VERSION is upstream's version.txt with any PEP 440
+# Release label, allocated once, here (E3/E4): the UTC clock now, one 12-digit <YYYYMMDDhhmm>
+# (GPU_TUNED_LABEL=<YYYYMMDDhhmm> gives it instead). BASE_VERSION is upstream's version.txt with any PEP 440
 # pre-release suffix (a0/b0/rc1) stripped, so the wheel still satisfies torch==<upstream> pins.
 BASE_VERSION="$(sed -E 's/[a-z]+[0-9]+$//' "${REPO_ROOT}/version.txt" | tr -d '[:space:]')"
 PYTORCH_LOCAL_VERSION="$(gpu_tuned_build_local_version "${GPU_TUNED_VARIANT}" "${REPO_ROOT}")" || exit 1
