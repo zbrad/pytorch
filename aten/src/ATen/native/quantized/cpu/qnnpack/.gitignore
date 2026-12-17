@@ -22,3 +22,4 @@ libs/
 .Trashes
 ehthumbs.db
 Thumbs.db
+!/deps/
