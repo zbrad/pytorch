@@ -95,9 +95,9 @@ export GPU_TUNED_TORCH_ARCH GPU_TUNED_USE_KLEIDIAI_SME GPU_TUNED_SO_TARGETS
 
 # Everything a tuned build produces lives under tuned/build/cu<ver>/ (ignored
 # by git via build/): venv/, cmake/ (CMake build tree, via scikit-build-core's
-# SKBUILD_BUILD_DIR), wheel/ (the unstamped wheel build.sh makes and full_test.sh tests), dist/
+# SKBUILD_BUILD_DIR), wheel/ (the unstamped wheel build.sh makes and pre_package_test.sh tests), dist/
 # (the stamped wheel package.sh makes), releases/ (test and smoke logs) and ccache/. One tree per toolkit, shared by
-# build.sh/full_test.sh/package.sh/smoke_test.sh/release.sh.
+# build.sh/pre_package_test.sh/package.sh/post_package_test.sh/release.sh.
 GPU_TUNED_REPO_ROOT="$(cd "${GPU_TUNED_SELF_DIR}/.." && pwd)"
 # One variant per toolkit tree: refuses a tree last used by another variant.
 gpu_tuned_claim_toolkit_tree "${GPU_TUNED_REPO_ROOT}" "${CUDA_TAG}" "${GPU_TUNED_VARIANT}" || return 1 2>/dev/null || exit 1

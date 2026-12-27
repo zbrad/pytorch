@@ -1,5 +1,5 @@
 #!/bin/bash
-# tuned/smoke_test.sh <variant> — prove the PACKAGED wheel works, before it is released. It installs the
+# tuned/post_package_test.sh <variant> — prove the PACKAGED wheel works, before it is released. It installs the
 # stamped wheel tuned/package.sh made (named in package-info.txt) into a clean venv and checks:
 #   1. the wheel's sha256 matches package-info.txt and its .sha256 sidecar;
 #   2. gpu_tuned_smoke_wheel: the label parses, exactly one torch of exactly this version is
@@ -8,15 +8,15 @@
 #   3. the libtorch_cuda-tuned.so the process maps is the one inside the venv (proved from /proc/self/maps);
 #   4. three real tests from this repo pass against it: test_cuda.py test_memory_stats and
 #      test_cublas_multiple_threads_same_device, and test_linalg.py test_matmul_small_brute_force_2d_Nd
-#      (the NCCL all-reduce and broadcast run in tuned/nccl_check.sh, part of full_test.sh).
-# A smoke test, not the suite: tuned/full_test.sh already ran the scope against the unstamped wheel.
+#      (the NCCL all-reduce and broadcast run in tuned/nccl_check.sh, part of pre_package_test.sh).
+# A smoke test, not the suite: tuned/pre_package_test.sh already ran the scope against the unstamped wheel.
 # What is new here is that the bits in the package are the ones running. Writes
-# SMOKE_RESULTS_<variant>.log beside TEST_RESULTS; tuned/release.sh requires a passing log newer
+# POST_PACKAGE_TEST_RESULTS_<variant>.log beside PRE_PACKAGE_TEST_RESULTS; tuned/release.sh requires a passing log newer
 # than the packaged wheel. A pass needs the end marker, so an abort cannot read as a pass.
 export PATH="${CONDA_PREFIX:+$CONDA_PREFIX/bin:}$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 set -uo pipefail
 
-GPU_TUNED_ARG_VARIANT="${1:?usage: tuned/smoke_test.sh <variant>}"
+GPU_TUNED_ARG_VARIANT="${1:?usage: tuned/post_package_test.sh <variant>}"
 REPODIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPODIR}" || exit 1
 # shellcheck source=env.sh
@@ -28,7 +28,7 @@ info() { sed -n "s/^$1=//p" "${INFO}"; }
 WHEEL="${GPU_TUNED_DIST_DIR}/$(info wheel)"; WANT_SHA="$(info sha256)"; VERSION="$(info version)"
 [[ -f "${WHEEL}" ]] || { echo "ERROR: ${WHEEL} not found." >&2; exit 1; }
 mkdir -p "${GPU_TUNED_RELEASES_DIR}"
-LOG="${GPU_TUNED_RELEASES_DIR}/SMOKE_RESULTS_${GPU_TUNED_VARIANT}.log"
+LOG="${GPU_TUNED_RELEASES_DIR}/POST_PACKAGE_TEST_RESULTS_${GPU_TUNED_VARIANT}.log"
 rm -f "${LOG}"
 
 WORK="$(mktemp -d)"
@@ -38,7 +38,7 @@ fail() { echo "  FAIL: $*"; FAILS=$((FAILS + 1)); }
 ok() { echo "  ok:   $*"; }
 
 {
-    echo "pytorch tuned smoke test -- variant=${GPU_TUNED_VARIANT} cuda=${CUDA_VER} (${CUDA_TAG})"
+    echo "pytorch tuned post-package test -- variant=${GPU_TUNED_VARIANT} cuda=${CUDA_VER} (${CUDA_TAG})"
     echo "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "wheel:   $(basename "${WHEEL}")"
     echo "packaged commit: $(info commit)"
@@ -100,10 +100,10 @@ print(next(l.split()[-1] for l in open("/proc/self/maps") if "libtorch_cuda-tune
 
     echo ""
     if [[ ${FAILS} -eq 0 ]]; then
-        echo "=== Smoke test summary: passed ==="
+        echo "=== Post-package test summary: passed ==="
     else
-        echo "=== Smoke test summary: FAILED (${FAILS}) ==="
+        echo "=== Post-package test summary: FAILED (${FAILS}) ==="
     fi
     echo "finished: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } 2>&1 | tee "${LOG}"
-grep -q '^=== Smoke test summary: passed ===$' "${LOG}"
+grep -q '^=== Post-package test summary: passed ===$' "${LOG}"

@@ -1,12 +1,12 @@
 """Record why each test was skipped, for the "skipped by reason" table in the tuned test log.
 
-tuned/full_test.sh loads this with `-p tuned_skip_reasons` and points GPU_TUNED_SKIP_LOG at a file.
+tuned/pre_package_test.sh loads this with `-p tuned_skip_reasons` and points GPU_TUNED_SKIP_LOG at a file.
 run_test.py appends its own `-rfEX` after any extra argument, so `-rs` cannot be added from outside;
 a plugin is not overridden. One line per skipped test: <module>\\t<reason>. Without the variable the
 plugin does nothing.
 
 With GPU_TUNED_RAN_LOG set it also appends one line per passed or failed test: <module>\\t<outcome>.
-full_test.sh uses it to fail a module in which no test ran at all (a collection crash is otherwise silent).
+pre_package_test.sh uses it to fail a module in which no test ran at all (a collection crash is otherwise silent).
 """
 
 from os import environ

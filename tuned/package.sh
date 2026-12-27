@@ -1,8 +1,8 @@
 #!/bin/bash
-# tuned/package.sh <variant> — package the wheel tuned/build.sh made and full_test.sh tested:
+# tuned/package.sh <variant> — package the wheel tuned/build.sh made and pre_package_test.sh tested:
 # stamp a staged copy, write the checksum, package-info.txt and a DRAFT release-notes file. It
 # never builds, tests, tags or publishes (docs/ARCHITECTURE.md B3). Stage order:
-#   build.sh -> full_test.sh -> package.sh -> smoke_test.sh -> (review and commit the notes) -> release.sh
+#   build.sh -> pre_package_test.sh -> package.sh -> post_package_test.sh -> (review and commit the notes) -> release.sh
 #
 #   CUDA_TAG=cu134 bash tuned/package.sh gb10
 #
@@ -62,10 +62,10 @@ if [[ -n "${STALE_SRC}" ]]; then
     echo "  Rebuild and re-test before packaging." >&2
     exit 1
 fi
-TEST_LOG="${GPU_TUNED_RELEASES_DIR}/TEST_RESULTS_${GPU_TUNED_VARIANT}.log"
-[[ -f "${TEST_LOG}" ]] || { echo "ERROR: ${TEST_LOG} not found; run tuned/full_test.sh ${GPU_TUNED_VARIANT} for ${CUDA_TAG} before packaging." >&2; exit 1; }
-grep -q "^=== Full test suite summary: .* passed ===$" "${TEST_LOG}" || { echo "ERROR: ${TEST_LOG} does not show a full, passing run." >&2; exit 1; }
-[[ "${BUILT}" -nt "${TEST_LOG}" ]] && { echo "ERROR: ${BUILT_NAME} is newer than the test log; re-run tuned/full_test.sh ${GPU_TUNED_VARIANT}." >&2; exit 1; }
+TEST_LOG="${GPU_TUNED_RELEASES_DIR}/PRE_PACKAGE_TEST_RESULTS_${GPU_TUNED_VARIANT}.log"
+[[ -f "${TEST_LOG}" ]] || { echo "ERROR: ${TEST_LOG} not found; run tuned/pre_package_test.sh ${GPU_TUNED_VARIANT} for ${CUDA_TAG} before packaging." >&2; exit 1; }
+grep -q '^=== Pre-package test summary: passed ===$' "${TEST_LOG}" || { echo "ERROR: ${TEST_LOG} does not show a full, passing run." >&2; exit 1; }
+[[ "${BUILT}" -nt "${TEST_LOG}" ]] && { echo "ERROR: ${BUILT_NAME} is newer than the test log; re-run tuned/pre_package_test.sh ${GPU_TUNED_VARIANT}." >&2; exit 1; }
 TESTED_COMMIT="$(sed -n 's/^commit: *//p' "${TEST_LOG}" | head -1)"
 TESTED_SHA="$(sed -n 's/^wheel:.*sha256 //p' "${TEST_LOG}" | head -1)"
 [[ "${TESTED_SHA}" == "$(sha256sum "${BUILT}" | awk '{print $1}')" ]] || { echo "ERROR: the test log tested a different wheel (sha256 ${TESTED_SHA:-none}) than ${BUILT_NAME}." >&2; exit 1; }
@@ -157,7 +157,7 @@ if [[ ! -f "${NOTES}" ]]; then
         echo ""
         echo "Scope (from the attached test log): $(sed -n 's/^scope: *//p' "${TEST_LOG}" | head -1)"
         echo "Modules: $(sed -n 's/^modules: *//p' "${TEST_LOG}" | head -1)"
-        echo "Result: $(grep '^=== Full test suite summary' "${TEST_LOG}" | tail -1)"
+        echo "Result: $(grep '^=== Pre-package test summary' "${TEST_LOG}" | tail -1)"
         echo ""
         echo "## Install"
         echo ""
@@ -185,4 +185,4 @@ INFO
 
 echo ""
 echo "Packaged (not published): ${WHEEL} (${RELEASE_TAG})"
-echo "Next: bash tuned/smoke_test.sh ${GPU_TUNED_VARIANT}, review and commit ${NOTES}, then bash tuned/release.sh ${GPU_TUNED_VARIANT}"
+echo "Next: bash tuned/post_package_test.sh ${GPU_TUNED_VARIANT}, review and commit ${NOTES}, then bash tuned/release.sh ${GPU_TUNED_VARIANT}"

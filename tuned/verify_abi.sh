@@ -20,7 +20,7 @@
 # own code), just catches the core-ABI class of it early, standalone, in
 # this repo.
 #
-# <venv-dir> is a venv with the built wheel installed (tuned/full_test.sh passes its throwaway
+# <venv-dir> is a venv with the built wheel installed (tuned/pre_package_test.sh passes its throwaway
 # test venv). It does not build torch. The check runs from an empty directory: from the repo
 # root, `import torch` would find the source tree's torch/ first, with no built libraries.
 set -euo pipefail

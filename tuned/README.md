@@ -9,9 +9,9 @@ toolkit facts as `tuned/common-data/`; keep both current with tuned-common's `to
 
 ```
 CUDA_TAG=cu134 bash tuned/build.sh gb10        # compile, bake in the date label, make the wheel (hours)
-CUDA_TAG=cu134 bash tuned/full_test.sh gb10    # install that wheel in a clean venv and test it
+CUDA_TAG=cu134 bash tuned/pre_package_test.sh gb10    # install that wheel in a clean venv and test it
 CUDA_TAG=cu134 bash tuned/package.sh gb10      # stamp a staged copy, sha256, package-info.txt, DRAFT notes
-CUDA_TAG=cu134 bash tuned/smoke_test.sh gb10   # install the packaged wheel, run three repo tests
+CUDA_TAG=cu134 bash tuned/post_package_test.sh gb10   # install the packaged wheel, run three repo tests
 # review tuned/releases/RELEASE_NOTES_<version>.md, remove the DRAFT banner, commit and push
 CUDA_TAG=cu134 bash tuned/release.sh gb10      # every gate reported together; on pass writes RELEASE_READY_gb10 (publishes nothing)
 CUDA_TAG=cu134 bash tuned/publish.sh gb10      # publish exactly what release.sh's gates saw (refuses if HEAD, notes or assets changed)
@@ -36,7 +36,7 @@ The Oct 12 release `…20261012` predates the `.0` rule, is not renamed, and cou
 ## Test scope (recorded decision, G3)
 
 Decided 2026-10-16 by the maintainer: a curated subset plus the ABI and NCCL checks, not upstream's
-whole `run_test.py` suite. Three files define it, and `full_test.sh` prints all of them into the log header:
+whole `run_test.py` suite. Three files define it, and `pre_package_test.sh` prints all of them into the log header:
 
 - `tuned/test_modules.txt`: the modules of the release scope, with the reasoning.
 - `tuned/test_skips.txt`: tests that are not run, each with its reason. *Not needed*: none of the tuned
@@ -47,13 +47,13 @@ whole `run_test.py` suite. Three files define it, and `full_test.sh` prints all 
 - `tuned/test_mini.txt`: the mini tier, a few named tests from each area.
 
 Tuned builds are single-GPU, so "full" excludes multi-GPU tests two ways: whole multi-GPU modules are
-listed in `test_skips.txt`, and `full_test.sh` pins the tests to one device (`CUDA_VISIBLE_DEVICES=0`, or
+listed in `test_skips.txt`, and `pre_package_test.sh` pins the tests to one device (`CUDA_VISIBLE_DEVICES=0`, or
 `GPU_TUNED_TEST_GPUS`), which makes the multi-GPU tests inside the other modules skip themselves. The
 log header states the device setting.
 
-`GPU_TUNED_TEST_SCOPE=mini CUDA_TAG=cu134 bash tuned/full_test.sh gb10` runs the mini tier plus
+`GPU_TUNED_TEST_SCOPE=mini CUDA_TAG=cu134 bash tuned/pre_package_test.sh gb10` runs the mini tier plus
 `verify_abi.sh` and `nccl_check.sh` in about 5 minutes (measured on the GB10, cu134) and ends
-"Mini test suite summary". The default (release) scope ends "Full test suite summary"; only that is
+"Mini pre-package test summary". The default (release) scope ends "Pre-package test summary"; only that is
 accepted by `package.sh` and `release.sh`. `GPU_TUNED_TEST_MODULES="..."` runs a custom list and writes a
 "Partial" summary, also rejected. `tuned/verify_abi.sh` builds a minimal out-of-tree CUDA extension
 against the wheel; `tuned/nccl_check.sh` runs a single-rank NCCL all-reduce and broadcast and checks the
@@ -75,7 +75,7 @@ linked version.
   `libc10.so`, ...) still ship the stock names. They are to take the generic `-tuned` suffix, with the
   variant and toolkit staying in the version; every consumer that links torch by name is rebuilt. The
   list is in `~/.claude/cross-project-todo.md`. Until then the wheel is told apart by its local version,
-  and `smoke_test.sh` fails if a `libtorch*`/`libc10*` is mapped from outside the venv.
+  and `post_package_test.sh` fails if a `libtorch*`/`libc10*` is mapped from outside the venv.
 - **cuDNN:** a smoke run printed "PyTorch was compiled without cuDNN/MIOpen support" for the cu134
   wheel. Not investigated here.
 - **rtx40/rtx50** are defined in `common-data` but have never been built from this repo.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # tuned/release.sh <variant> — run the release gates for the wheel tuned/package.sh made. Stage order:
-#   build.sh -> full_test.sh -> package.sh -> smoke_test.sh -> (review and commit
+#   build.sh -> pre_package_test.sh -> package.sh -> post_package_test.sh -> (review and commit
 #   tuned/releases/RELEASE_NOTES_<version>.md) -> this -> publish.sh.
 # It never builds, tests or packages, and never publishes. If every gate passes it writes a ready-marker
 # (RELEASE_READY_<variant>); tuned/publish.sh <variant> publishes exactly what the gates saw.
@@ -21,8 +21,8 @@ source "${REPODIR}/tuned/env.sh" "${GPU_TUNED_ARG_VARIANT}" || exit 1
 cd "${REPODIR}" || exit 1
 
 INFO="${GPU_TUNED_DIST_DIR}/package-info.txt"
-TEST_LOG="${GPU_TUNED_RELEASES_DIR}/TEST_RESULTS_${GPU_TUNED_VARIANT}.log"
-SMOKE_LOG="${GPU_TUNED_RELEASES_DIR}/SMOKE_RESULTS_${GPU_TUNED_VARIANT}.log"
+TEST_LOG="${GPU_TUNED_RELEASES_DIR}/PRE_PACKAGE_TEST_RESULTS_${GPU_TUNED_VARIANT}.log"
+POST_LOG="${GPU_TUNED_RELEASES_DIR}/POST_PACKAGE_TEST_RESULTS_${GPU_TUNED_VARIANT}.log"
 MARKER="${GPU_TUNED_RELEASES_DIR}/RELEASE_READY_${GPU_TUNED_VARIANT}"
 gpu_tuned_release_marker_clear "${MARKER}"
 
@@ -71,10 +71,10 @@ fi
 if [[ ! -f "${BUILT_WHEEL}" ]]; then
     fail "${BUILT_WHEEL} not found -- cannot tell whether the test results are fresh; run tuned/build.sh ${GPU_TUNED_VARIANT}"
 elif [[ ! -f "${TEST_LOG}" ]]; then
-    fail "${TEST_LOG} not found -- run tuned/full_test.sh ${GPU_TUNED_VARIANT}"
+    fail "${TEST_LOG} not found -- run tuned/pre_package_test.sh ${GPU_TUNED_VARIANT}"
 elif [[ "${BUILT_WHEEL}" -nt "${TEST_LOG}" ]]; then
-    fail "${BUILT_WHEEL} is newer than ${TEST_LOG}: the test results predate the build; re-run tuned/full_test.sh"
-elif ! grep -q '^=== Full test suite summary: .* passed ===$' "${TEST_LOG}"; then
+    fail "${BUILT_WHEEL} is newer than ${TEST_LOG}: the test results predate the build; re-run tuned/pre_package_test.sh"
+elif ! grep -q '^=== Pre-package test summary: passed ===$' "${TEST_LOG}"; then
     fail "${TEST_LOG} does not show a full, passing run"
 elif [[ "$(sed -n 's/^wheel:.*sha256 //p' "${TEST_LOG}" | head -1)" != "$(sha256sum "${BUILT_WHEEL}" | awk '{print $1}')" ]]; then
     fail "${TEST_LOG} tested a different wheel than ${BUILT_WHEEL}"
@@ -83,7 +83,7 @@ else
 fi
 
 # Package gate: the packaged wheel matches package-info.txt, was made after the tests, and a passing
-# smoke test of THIS wheel is newer than it.
+# post-package test of THIS wheel is newer than it.
 if [[ ! -f "${WHEEL}" ]]; then
     fail "${WHEEL} not found"
 else
@@ -94,14 +94,14 @@ else
     else
         ok "wheel was packaged after the tests"
     fi
-    if [[ ! -f "${SMOKE_LOG}" ]]; then
-        fail "${SMOKE_LOG} not found -- run tuned/smoke_test.sh ${GPU_TUNED_VARIANT}"
-    elif [[ "${WHEEL}" -nt "${SMOKE_LOG}" ]]; then
-        fail "${WHEEL} is newer than the smoke test log; re-run tuned/smoke_test.sh ${GPU_TUNED_VARIANT}"
-    elif ! grep -q '^=== Smoke test summary: passed ===$' "${SMOKE_LOG}"; then
-        fail "${SMOKE_LOG} does not show a pass"
+    if [[ ! -f "${POST_LOG}" ]]; then
+        fail "${POST_LOG} not found -- run tuned/post_package_test.sh ${GPU_TUNED_VARIANT}"
+    elif [[ "${WHEEL}" -nt "${POST_LOG}" ]]; then
+        fail "${WHEEL} is newer than the post-package test log; re-run tuned/post_package_test.sh ${GPU_TUNED_VARIANT}"
+    elif ! grep -q '^=== Post-package test summary: passed ===$' "${POST_LOG}"; then
+        fail "${POST_LOG} does not show a pass"
     else
-        ok "smoke test of this wheel passed"
+        ok "post-package test of this wheel passed"
     fi
 fi
 
@@ -135,7 +135,7 @@ gpu_tuned_release_ready "${MARKER}" "zbrad/pytorch" "${RELEASE_TAG}" "${RELEASE_
     "${RELEASE_NOTES_FILE}" \
     "${WHEEL}#${WHEEL_NAME}" \
     "${WHEEL}.sha256#${WHEEL_NAME}.sha256" \
-    "${TEST_LOG}#Test results (${GPU_TUNED_VARIANT})" \
-    "${SMOKE_LOG}#Package smoke test results (${GPU_TUNED_VARIANT})" || exit 1
+    "${TEST_LOG}#Pre-package test results (${GPU_TUNED_VARIANT})" \
+    "${POST_LOG}#Post-package test results (${GPU_TUNED_VARIANT})" || exit 1
 
 echo "Done."

@@ -1,4 +1,4 @@
-# tuned/test_skips.txt -- tests that tuned/full_test.sh does not run, with the reason for each. One
+# tuned/test_skips.txt -- tests that tuned/pre_package_test.sh does not run, with the reason for each. One
 # entry per line:
 #   module <path-relative-to-test/, no .py>   <reason>
 #   test   <substring of a test name>          <reason>    (deselected everywhere, as -k "not ...")
@@ -6,7 +6,7 @@
 # A kind of `test@<variant>[,<variant>...]` (or `module@...`) applies only to those variants (GPU_TUNED_VARIANT);
 # every other variant still runs the test.
 # This list is part of the recorded test scope (docs/ARCHITECTURE.md G3): an entry here is a decision, not a
-# default, and full_test.sh prints every entry into the log header. Adding one needs its reason.
+# default, and pre_package_test.sh prints every entry into the log header. Adding one needs its reason.
 #
 # Not needed: none of the tuned devices is multi-GPU (gb10 has one GPU; rtx40 and rtx50 are single-GPU
 # desktops/laptops), so tests that need two or more GPUs cannot run. Most of them skip by themselves on one

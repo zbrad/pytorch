@@ -1,8 +1,8 @@
 #!/bin/bash
-# tuned/full_test.sh <variant> — test the wheel tuned/build.sh made, for ONE variant and ONE CUDA
+# tuned/pre_package_test.sh <variant> — test the wheel tuned/build.sh made, for ONE variant and ONE CUDA
 # toolkit, and write a results log in that toolkit's tree.
 #
-#   CUDA_TAG=cu134 bash tuned/full_test.sh gb10
+#   CUDA_TAG=cu134 bash tuned/pre_package_test.sh gb10
 #
 # The wheel (tuned/build/<cuda-tag>/wheel/torch-*.whl, unstamped) is installed into a throwaway venv
 # with the test tooling from tuned/requirements-test.txt, and tested there, so what is tested is the
@@ -11,14 +11,14 @@
 # (test/run_test.py --keep-going -i ...). That list is the recorded decision for
 # docs/ARCHITECTURE.md G3, not upstream's whole suite.
 #
-# The log is tuned/build/<cuda-tag>/releases/TEST_RESULTS_<variant>.log and ends with a
-# "Full test suite summary" line; tuned/release.sh refuses to publish unless it shows a pass and is
+# The log is tuned/build/<cuda-tag>/releases/PRE_PACKAGE_TEST_RESULTS_<variant>.log and ends with a
+# "Pre-package test summary: passed" line; tuned/release.sh refuses to publish unless it shows a pass and is
 # newer than the wheel. GPU_TUNED_TEST_MODULES="test_cuda test_nn" runs a custom list instead: its
-# log ends with "Partial test summary" and can never pass that gate.
+# log ends with "Partial pre-package test summary" and can never pass that gate.
 export PATH="${CONDA_PREFIX:+$CONDA_PREFIX/bin:}$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 set -uo pipefail
 
-GPU_TUNED_ARG_VARIANT="${1:?usage: tuned/full_test.sh <variant>}"
+GPU_TUNED_ARG_VARIANT="${1:?usage: tuned/pre_package_test.sh <variant>}"
 REPODIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPODIR}" || exit 1
 
@@ -70,18 +70,18 @@ MINI=0
 if [[ -n "${GPU_TUNED_TEST_MODULES:-}" ]]; then
     read -r -a MODULES <<< "${GPU_TUNED_TEST_MODULES}"
     SCOPE="custom (GPU_TUNED_TEST_MODULES): not a release scope"
-    SUMMARY_WORD="Partial"
+    SUMMARY="Partial pre-package test summary"
 elif [[ "${GPU_TUNED_TEST_SCOPE:-release}" == mini ]]; then
     MINI=1
     MODULES=()
     SCOPE="mini: a few tests per area from tuned/test_mini.txt + verify_abi.sh${GPU_TUNED_NCCL_DIR:+ + nccl_check.sh}; not a release scope"
-    SUMMARY_WORD="Mini"
+    SUMMARY="Mini pre-package test summary"
 elif [[ -n "${GPU_TUNED_TEST_SCOPE:-}" && "${GPU_TUNED_TEST_SCOPE}" != release ]]; then
     echo "ERROR: GPU_TUNED_TEST_SCOPE='${GPU_TUNED_TEST_SCOPE}' must be release or mini." >&2; exit 1
 else
     mapfile -t MODULES < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' tuned/test_modules.txt | grep -v '^$')
     SCOPE="tuned/test_modules.txt (${#MODULES[@]} modules) minus tuned/test_skips.txt + verify_abi.sh${GPU_TUNED_NCCL_DIR:+ + nccl_check.sh}"
-    SUMMARY_WORD="Full"
+    SUMMARY="Pre-package test summary"
 fi
 if [[ ${#SKIP_MODULES[@]} -gt 0 && ${#MODULES[@]} -gt 0 ]]; then
     KEPT=()
@@ -94,7 +94,7 @@ fi
 [[ ${MINI} -eq 1 || ${#MODULES[@]} -gt 0 ]] || { echo "ERROR: no test modules selected." >&2; exit 1; }
 
 mkdir -p "${GPU_TUNED_RELEASES_DIR}"
-RESULTS_FILE="${GPU_TUNED_RELEASES_DIR}/TEST_RESULTS_${GPU_TUNED_VARIANT}.log"
+RESULTS_FILE="${GPU_TUNED_RELEASES_DIR}/PRE_PACKAGE_TEST_RESULTS_${GPU_TUNED_VARIANT}.log"
 rm -f "${RESULTS_FILE}"
 
 # The wheel and the test tooling in a clean venv: nothing from the build venv, the repo or the user
@@ -128,7 +128,7 @@ gpu_tuned_verify_toolkit_libs "${LIB}" || { echo "ERROR: libtorch_cuda-tuned.so 
 gpu_tuned_verify_arch "${LIB}" "${GPU_TUNED_TORCH_ARCH}" || exit 1
 
 {
-    echo "pytorch tuned test run -- variant=${GPU_TUNED_VARIANT} cuda=${CUDA_VER} (${CUDA_TAG})"
+    echo "pytorch tuned pre-package test run -- variant=${GPU_TUNED_VARIANT} cuda=${CUDA_VER} (${CUDA_TAG})"
     echo "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "commit:  $(git rev-parse HEAD)"
     echo "build:   ${BUILD_COMMIT} (label ${LABEL})"
@@ -249,9 +249,9 @@ fi
 
 echo "" >> "${RESULTS_FILE}"
 if [[ "${STATUS}" -eq 0 ]]; then
-    echo "=== ${SUMMARY_WORD} test suite summary: tests, verify_abi and nccl_check passed ===" | tee -a "${RESULTS_FILE}"
+    echo "=== ${SUMMARY}: passed ===" | tee -a "${RESULTS_FILE}"
 else
-    echo "=== ${SUMMARY_WORD} test suite summary: FAILED (see above) ===" | tee -a "${RESULTS_FILE}"
+    echo "=== ${SUMMARY}: FAILED (see above) ===" | tee -a "${RESULTS_FILE}"
 fi
 echo "finished: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "${RESULTS_FILE}"
 echo "Results written to ${RESULTS_FILE}"

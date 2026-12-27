@@ -1,6 +1,6 @@
 #!/bin/bash
 # tuned/nccl_check.sh <variant> <venv-dir> — after tuned/build.sh with GPU_TUNED_NCCL_DIR set, check in
-# a venv with the built wheel installed (tuned/full_test.sh passes its test venv) that torch really uses the prebuilt NCCL: its version is the one in the NCCL
+# a venv with the built wheel installed (tuned/pre_package_test.sh passes its test venv) that torch really uses the prebuilt NCCL: its version is the one in the NCCL
 # tarball's BUILD_INFO, libtorch_cuda has no dynamic libnccl dependency (the archive is linked in),
 # libtorch_cuda is still single-arch, and an NCCL all-reduce runs correctly on the GPU.
 set -euo pipefail
