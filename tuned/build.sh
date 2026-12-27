@@ -50,6 +50,8 @@ pip install --upgrade pip
 pip install "typing-extensions>=4.10.0" "scikit-build-core>=1.0" build wheel
 # The current setuptools, installed last (C8, tuned-common): requirements.txt (upstream) can cap it.
 gpu_tuned_install_setuptools || exit 1
+# Fatal (H15), before the hours of compiling: every zbrad-published package in the build venv is zbrad's build.
+gpu_tuned_check_zbrad_builds "${VENV_DIR}" "${GPU_TUNED_VARIANT}" || exit 1
 
 # third_party/nccl is a nested checkout, not a tracked git submodule of
 # this repo (third_party/nccl/ is gitignored here) -- a local fix there
