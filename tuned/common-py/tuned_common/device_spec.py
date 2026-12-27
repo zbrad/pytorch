@@ -3,14 +3,14 @@
 Python counterpart of the `source devices/<variant>.conf` step in each consumer's env.sh.
 """
 
-import logging
+from logging import getLogger
 from dataclasses import dataclass
 from pathlib import Path
 
 from tuned_common.build_target import BuildTarget
 from tuned_common.env_file import EnvFile
 
-logger = logging.getLogger(__name__)
+logger = getLogger(__name__)
 
 _KEYS = (
     "GPU_TUNED_VARIANT",
@@ -18,6 +18,7 @@ _KEYS = (
     "GPU_TUNED_HOST_OS",
     "GPU_TUNED_CUDA_ARCH",
     "GPU_TUNED_HW_LABEL",
+    "GPU_TUNED_MEM_FLOOR_GIB",
 )
 
 
@@ -30,6 +31,7 @@ class DeviceSpec:
     host_os: str
     cuda_arch: str
     hw_label: str
+    mem_floor_gib: int
 
     @property
     def cmake_arch(self) -> str:
@@ -64,10 +66,16 @@ class DeviceSpec:
                 f"{path} sets GPU_TUNED_VARIANT={values['GPU_TUNED_VARIANT']}, "
                 f"expected {variant}"
             )
+        floor = values["GPU_TUNED_MEM_FLOOR_GIB"]
+        if not floor.isdigit() or int(floor) == 0:
+            raise ValueError(
+                f"{path} sets GPU_TUNED_MEM_FLOOR_GIB={floor}, expected whole GiB > 0"
+            )
         return cls(
             variant=variant,
             platform=values["GPU_TUNED_PLATFORM"],
             host_os=values["GPU_TUNED_HOST_OS"],
             cuda_arch=values["GPU_TUNED_CUDA_ARCH"],
             hw_label=values["GPU_TUNED_HW_LABEL"],
+            mem_floor_gib=int(floor),
         )
